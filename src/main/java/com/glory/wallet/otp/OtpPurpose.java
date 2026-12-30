@@ -1,7 +1,7 @@
 package com.glory.wallet.otp;
 
 public enum OtpPurpose {
-    SIGN_UP,
+    SIGNUP,
     NEW_DEVICE,
     PASSWORD_RESET,
     PIN_RESET,
