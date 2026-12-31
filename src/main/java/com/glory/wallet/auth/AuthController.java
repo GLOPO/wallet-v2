@@ -1,5 +1,8 @@
 package com.glory.wallet.auth;
 
+import com.glory.wallet.auth.dto.RegisterStartRequest;
+import com.glory.wallet.auth.dto.VerifyOtpRequest;
+import com.glory.wallet.auth.dto.VerifyOtpResponse;
 import com.glory.wallet.common.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +25,18 @@ public class AuthController {
         return ApiResponse.ok(
                 "Registration OTP sent successfully",
                 null
+        );
+    }
+
+    @PostMapping("/register/verify-otp")
+    public ApiResponse<VerifyOtpResponse> verifyOtp(
+            @Valid @RequestBody VerifyOtpRequest request
+            ) {
+        VerifyOtpResponse response = authService.verifyRegistrationOtp(request);
+
+        return ApiResponse.ok(
+            "Phone number verified successfully",
+                response
         );
     }
 }

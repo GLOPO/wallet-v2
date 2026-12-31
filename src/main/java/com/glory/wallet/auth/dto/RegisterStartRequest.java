@@ -1,4 +1,4 @@
-package com.glory.wallet.auth;
+package com.glory.wallet.auth.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

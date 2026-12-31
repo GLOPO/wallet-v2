@@ -36,6 +36,8 @@ public class OtpServiceImpl implements OtpService {
 
         String redisKey = buildRedisKey(phone, purpose);
 
+        redisTemplate.delete(buildAttemptKey(phone, purpose));
+
         redisTemplate.opsForValue().set(
                 redisKey,
                 hashedOtp,
@@ -70,7 +72,7 @@ public class OtpServiceImpl implements OtpService {
             }
 
             if(attempts == 1) {
-                redisTemplate.expire(redisKey, OTP_EXPIRY);
+                redisTemplate.expire(attemptKey, OTP_EXPIRY);
             }
 
             if (attempts >= MAX_OTP_ATTEMPT) {
@@ -80,7 +82,7 @@ public class OtpServiceImpl implements OtpService {
                 throw new ApiException(
                         "Maximum OTP verification attempts exceeded",
                         HttpStatus.TOO_MANY_REQUESTS,
-                        "OTP_TOO_MANY_REQUESTS"
+                        "OTP_INVALID"
                 );
             }
 
