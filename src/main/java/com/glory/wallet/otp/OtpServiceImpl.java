@@ -1,7 +1,9 @@
 package com.glory.wallet.otp;
 
+import com.glory.wallet.common.ApiException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -15,10 +17,12 @@ public class OtpServiceImpl implements OtpService {
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final Duration OTP_EXPIRY = Duration.ofMinutes(5);
-    private static final String OTP_KEY_PREFIX = "wallet:otp";
+    private static final String OTP_KEY_PREFIX = "wallet:otp:";
 
     private final StringRedisTemplate redisTemplate;
     private final PasswordEncoder passwordEncoder;
+
+    private static final int MAX_OTP_ATTEMPT = 3;
 
     @Override
     public String generate(String phone, OtpPurpose purpose) {
@@ -30,10 +34,7 @@ public class OtpServiceImpl implements OtpService {
 
         String hashedOtp = passwordEncoder.encode(otp);
 
-        String redisKey = OTP_KEY_PREFIX
-                + purpose.name().toLowerCase(Locale.ROOT)
-                + ":"
-                + phone;
+        String redisKey = buildRedisKey(phone, purpose);
 
         redisTemplate.opsForValue().set(
                 redisKey,
@@ -42,5 +43,67 @@ public class OtpServiceImpl implements OtpService {
         );
 
         return otp;
+    }
+
+    @Override
+    public void verify(String phone, OtpPurpose purpose, String code) {
+        String redisKey = buildRedisKey(phone, purpose);
+        String attemptKey = buildAttemptKey(phone, purpose);
+
+        String storedHash = redisTemplate.opsForValue().get(redisKey);
+
+        if(storedHash == null) {
+            throw new ApiException(
+                    "OTP has expired or does not exist.",
+                    HttpStatus.UNPROCESSABLE_CONTENT,
+                    "OTP_EXPIRED"
+            );
+        }
+
+        if(!passwordEncoder.matches(code, storedHash)) {
+            Long attempts = redisTemplate.opsForValue().increment(attemptKey);
+
+            if(attempts == null) {
+                throw new IllegalStateException(
+                        "Could not increment OTP attempt counter"
+                );
+            }
+
+            if(attempts == 1) {
+                redisTemplate.expire(redisKey, OTP_EXPIRY);
+            }
+
+            if (attempts >= MAX_OTP_ATTEMPT) {
+                redisTemplate.delete(redisKey);
+                redisTemplate.delete(attemptKey);
+
+                throw new ApiException(
+                        "Maximum OTP verification attempts exceeded",
+                        HttpStatus.TOO_MANY_REQUESTS,
+                        "OTP_TOO_MANY_REQUESTS"
+                );
+            }
+
+            throw new ApiException(
+                    "Invalid OTP",
+                    HttpStatus.UNPROCESSABLE_CONTENT,
+                    "OTP_INVALID"
+            );
+        }
+
+        redisTemplate.delete(redisKey);
+        redisTemplate.delete(attemptKey);
+
+    }
+
+    private String buildRedisKey (String phone, OtpPurpose purpose) {
+        return OTP_KEY_PREFIX
+                + purpose.name().toLowerCase(Locale.ROOT)
+                + ":"
+                + phone;
+    }
+
+    private String buildAttemptKey(String phone, OtpPurpose purpose) {
+        return buildRedisKey(phone, purpose) + ":attempts";
     }
 }
