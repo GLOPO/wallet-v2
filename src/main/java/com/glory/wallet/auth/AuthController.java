@@ -1,15 +1,15 @@
 package com.glory.wallet.auth;
 
+import com.glory.wallet.auth.dto.request.RegisterCompleteRequest;
 import com.glory.wallet.auth.dto.request.RegisterStartRequest;
 import com.glory.wallet.auth.dto.request.VerifyOtpRequest;
+import com.glory.wallet.auth.dto.response.RegisterCompleteResponse;
 import com.glory.wallet.auth.dto.response.VerifyOtpResponse;
 import com.glory.wallet.common.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -36,6 +36,19 @@ public class AuthController {
 
         return ApiResponse.ok(
             "Phone number verified successfully",
+                response
+        );
+    }
+
+    @PostMapping("/register/complete")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<RegisterCompleteResponse> completeRegistration(
+            @Valid @RequestBody RegisterCompleteRequest request) {
+
+        RegisterCompleteResponse response = authService.completeRegistration(request);
+
+        return ApiResponse.ok(
+                "Registration completed successfullt",
                 response
         );
     }
