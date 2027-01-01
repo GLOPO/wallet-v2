@@ -1,8 +1,10 @@
 package com.glory.wallet.auth;
 
+import com.glory.wallet.auth.dto.request.LoginRequest;
 import com.glory.wallet.auth.dto.request.RegisterCompleteRequest;
 import com.glory.wallet.auth.dto.request.RegisterStartRequest;
 import com.glory.wallet.auth.dto.request.VerifyOtpRequest;
+import com.glory.wallet.auth.dto.response.LoginResponse;
 import com.glory.wallet.auth.dto.response.RegisterCompleteResponse;
 import com.glory.wallet.auth.dto.response.VerifyOtpResponse;
 import com.glory.wallet.auth.service.AuthService;
@@ -62,6 +64,15 @@ public class AuthController {
         return ApiResponse.ok(
                 "OTP has been resent",
                 null
+        );
+    }
+
+    @PostMapping("/login")
+    public ApiResponse<LoginResponse> login(
+            @Valid @RequestBody LoginRequest request) {
+        return ApiResponse.ok(
+                "Login successful",
+                authService.login(request)
         );
     }
 }
