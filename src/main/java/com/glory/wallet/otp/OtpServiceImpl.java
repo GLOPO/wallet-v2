@@ -18,6 +18,7 @@ public class OtpServiceImpl implements OtpService {
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final Duration OTP_EXPIRY = Duration.ofMinutes(5);
     private static final String OTP_KEY_PREFIX = "wallet:otp:";
+    private static final Duration OTP_COOLDOWN = Duration.ofSeconds(60);
 
     private final StringRedisTemplate redisTemplate;
     private final PasswordEncoder passwordEncoder;
@@ -35,6 +36,19 @@ public class OtpServiceImpl implements OtpService {
         String hashedOtp = passwordEncoder.encode(otp);
 
         String redisKey = buildRedisKey(phone, purpose);
+
+        String coolDownKey = redisKey + ":cooldown";
+
+        Boolean coolDownCreated = redisTemplate.opsForValue()
+                        .setIfAbsent(coolDownKey, "1", OTP_COOLDOWN);
+
+        if(!Boolean.TRUE.equals(coolDownCreated)) {
+            throw new ApiException(
+                    "Please wait 60 seconds before requesting another OTP",
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "OTP_RESEND_TOO_SOON"
+            );
+        }
 
         redisTemplate.delete(buildAttemptKey(phone, purpose));
 
