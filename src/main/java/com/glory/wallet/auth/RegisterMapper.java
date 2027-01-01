@@ -8,7 +8,7 @@ import org.mapstruct.Mapper;
 @Mapper(componentModel = "spring")
 public interface RegisterMapper {
 
-    RegisterCompleteResponse toResponse(
+    RegisterCompleteResponse toRegisterCompleteResponse(
             User user,
             Wallet wallet
     );

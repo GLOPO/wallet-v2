@@ -1,5 +1,9 @@
 package com.glory.wallet.auth;
 
+import com.glory.wallet.account.Wallet;
+import com.glory.wallet.account.WalletRepository;
+import com.glory.wallet.account.enums.WalletStatus;
+import com.glory.wallet.account.enums.WalletType;
 import com.glory.wallet.auth.dto.request.RegisterCompleteRequest;
 import com.glory.wallet.auth.dto.request.RegisterStartRequest;
 import com.glory.wallet.auth.dto.request.VerifyOtpRequest;
@@ -10,11 +14,15 @@ import com.glory.wallet.integration.identity.IdentityVerifier;
 import com.glory.wallet.integration.sms.SmsSender;
 import com.glory.wallet.otp.OtpPurpose;
 import com.glory.wallet.otp.OtpService;
+import com.glory.wallet.user.Role;
+import com.glory.wallet.user.User;
 import com.glory.wallet.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.util.UUID;
@@ -33,6 +41,9 @@ public class AuthServiceImpl implements AuthService {
     private final SmsSender smsSender;
     private final StringRedisTemplate redisTemplate;
     private final IdentityVerifier identityVerifier;
+    private final PasswordEncoder passwordEncoder;
+    private final WalletRepository walletRepository;
+    private final RegisterMapper registerMapper;
 
     @Override
     public void startRegistration(RegisterStartRequest request) {
@@ -71,6 +82,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional
     public RegisterCompleteResponse completeRegistration(RegisterCompleteRequest request) {
         String redisKey = REGISTRATION_TOKEN_PREFIX + request.registrationToken();
 
@@ -100,7 +112,29 @@ public class AuthServiceImpl implements AuthService {
             );
         }
 
-        return null;
+        User user = User.builder()
+                .fullName(request.fullName())
+                .phone(phone)
+                .role(Role.USER)
+                .passwordHash(passwordEncoder.encode(request.password()))
+                .build();
+        User savedUser = userRepository.save(user);
+
+        String account = phone.substring(4);
+
+        Wallet wallet = Wallet.builder()
+                .user(savedUser)
+                .type(WalletType.USER)
+                .status(WalletStatus.ACTIVE)
+                .accountNumber(account)
+                .build();
+        Wallet savedWallet = walletRepository.save(wallet);
+
+        RegisterCompleteResponse response = registerMapper.toRegisterCompleteResponse(savedUser, savedWallet);
+
+        redisTemplate.delete(redisKey);
+
+        return response;
     }
 
     private String convertPhone(String phone) {
