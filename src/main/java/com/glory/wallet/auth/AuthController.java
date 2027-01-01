@@ -52,4 +52,15 @@ public class AuthController {
                 response
         );
     }
+
+    @PostMapping("/otp/resend")
+    public ApiResponse<Void> resendOtp(
+            @Valid @RequestBody RegisterStartRequest request) {
+        authService.startRegistration(request);
+
+        return ApiResponse.ok(
+                "OTP has been resent",
+                null
+        );
+    }
 }
