@@ -1,8 +1,8 @@
 package com.glory.wallet.auth;
 
-import com.glory.wallet.auth.dto.RegisterStartRequest;
-import com.glory.wallet.auth.dto.VerifyOtpRequest;
-import com.glory.wallet.auth.dto.VerifyOtpResponse;
+import com.glory.wallet.auth.dto.request.RegisterStartRequest;
+import com.glory.wallet.auth.dto.request.VerifyOtpRequest;
+import com.glory.wallet.auth.dto.response.VerifyOtpResponse;
 import com.glory.wallet.common.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
