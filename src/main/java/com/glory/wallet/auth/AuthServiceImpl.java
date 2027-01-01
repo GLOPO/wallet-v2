@@ -1,9 +1,12 @@
 package com.glory.wallet.auth;
 
+import com.glory.wallet.auth.dto.request.RegisterCompleteRequest;
 import com.glory.wallet.auth.dto.request.RegisterStartRequest;
 import com.glory.wallet.auth.dto.request.VerifyOtpRequest;
+import com.glory.wallet.auth.dto.response.RegisterCompleteResponse;
 import com.glory.wallet.auth.dto.response.VerifyOtpResponse;
 import com.glory.wallet.common.ApiException;
+import com.glory.wallet.integration.identity.IdentityVerifier;
 import com.glory.wallet.integration.sms.SmsSender;
 import com.glory.wallet.otp.OtpPurpose;
 import com.glory.wallet.otp.OtpService;
@@ -29,6 +32,7 @@ public class AuthServiceImpl implements AuthService {
     private final OtpService otpService;
     private final SmsSender smsSender;
     private final StringRedisTemplate redisTemplate;
+    private final IdentityVerifier identityVerifier;
 
     @Override
     public void startRegistration(RegisterStartRequest request) {
@@ -64,6 +68,39 @@ public class AuthServiceImpl implements AuthService {
         );
 
         return new VerifyOtpResponse(registrationToken);
+    }
+
+    @Override
+    public RegisterCompleteResponse completeRegistration(RegisterCompleteRequest request) {
+        String redisKey = REGISTRATION_TOKEN_PREFIX + request.registrationToken();
+
+        String phone = redisTemplate.opsForValue().get(redisKey);
+
+        if(phone == null) {
+            throw new ApiException(
+                    "Invalid or Expired registration token",
+                    HttpStatus.UNPROCESSABLE_CONTENT,
+                    "REGISTRATION_TOKEN_INVALID"
+            );
+        }
+
+        if(userRepository.existsByPhone(phone)) {
+            throw new ApiException(
+                    "Phone number is already registered",
+                    HttpStatus.CONFLICT,
+                    "PHONE_ALREADY_REGISTERED"
+            );
+        }
+
+        if(!identityVerifier.verify(request.idType(), request.idNumber())) {
+            throw new ApiException(
+                    "Identity verification failed",
+                    HttpStatus.UNPROCESSABLE_CONTENT,
+                    "IDENTITY_VERIFICATION_FAILED"
+            );
+        }
+
+        return null;
     }
 
     private String convertPhone(String phone) {
