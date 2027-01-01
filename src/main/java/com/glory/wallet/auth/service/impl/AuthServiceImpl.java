@@ -5,12 +5,15 @@ import com.glory.wallet.account.WalletRepository;
 import com.glory.wallet.account.enums.WalletStatus;
 import com.glory.wallet.account.enums.WalletType;
 import com.glory.wallet.auth.RegisterMapper;
+import com.glory.wallet.auth.dto.request.LoginRequest;
 import com.glory.wallet.auth.dto.request.RegisterCompleteRequest;
 import com.glory.wallet.auth.dto.request.RegisterStartRequest;
 import com.glory.wallet.auth.dto.request.VerifyOtpRequest;
+import com.glory.wallet.auth.dto.response.LoginResponse;
 import com.glory.wallet.auth.dto.response.RegisterCompleteResponse;
 import com.glory.wallet.auth.dto.response.VerifyOtpResponse;
 import com.glory.wallet.auth.service.AuthService;
+import com.glory.wallet.auth.service.TokenService;
 import com.glory.wallet.common.ApiException;
 import com.glory.wallet.integration.identity.IdentityVerifier;
 import com.glory.wallet.integration.sms.SmsSender;
@@ -46,6 +49,7 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final WalletRepository walletRepository;
     private final RegisterMapper registerMapper;
+    private final TokenService tokenService;
 
     @Override
     public void startRegistration(RegisterStartRequest request) {
@@ -139,7 +143,31 @@ public class AuthServiceImpl implements AuthService {
         return response;
     }
 
+    @Override
+    public LoginResponse login(LoginRequest request) {
+        String phone = convertPhone(request.phone());
+
+        User user = userRepository.findByPhone(phone)
+                .orElseThrow(this::invalidCredentials);
+
+        String passwordHash = user.getPasswordHash();
+
+        if(!passwordEncoder.matches(request.password(), passwordHash)) {
+            throw invalidCredentials();
+        }
+
+        return new LoginResponse(tokenService.createAccessToken(user));
+    }
+
     private String convertPhone(String phone) {
         return "+234" + phone.substring(1);
+    }
+
+    private ApiException invalidCredentials() {
+        throw new ApiException(
+                "Invalid phone number or password",
+                HttpStatus.UNAUTHORIZED,
+                "INVALID_CREDENTIALS"
+        );
     }
 }
