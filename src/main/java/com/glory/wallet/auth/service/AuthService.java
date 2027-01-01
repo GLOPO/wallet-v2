@@ -1,4 +1,4 @@
-package com.glory.wallet.auth;
+package com.glory.wallet.auth.service;
 
 import com.glory.wallet.auth.dto.request.RegisterCompleteRequest;
 import com.glory.wallet.auth.dto.request.RegisterStartRequest;

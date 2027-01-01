@@ -1,14 +1,16 @@
-package com.glory.wallet.auth;
+package com.glory.wallet.auth.service.impl;
 
 import com.glory.wallet.account.Wallet;
 import com.glory.wallet.account.WalletRepository;
 import com.glory.wallet.account.enums.WalletStatus;
 import com.glory.wallet.account.enums.WalletType;
+import com.glory.wallet.auth.RegisterMapper;
 import com.glory.wallet.auth.dto.request.RegisterCompleteRequest;
 import com.glory.wallet.auth.dto.request.RegisterStartRequest;
 import com.glory.wallet.auth.dto.request.VerifyOtpRequest;
 import com.glory.wallet.auth.dto.response.RegisterCompleteResponse;
 import com.glory.wallet.auth.dto.response.VerifyOtpResponse;
+import com.glory.wallet.auth.service.AuthService;
 import com.glory.wallet.common.ApiException;
 import com.glory.wallet.integration.identity.IdentityVerifier;
 import com.glory.wallet.integration.sms.SmsSender;

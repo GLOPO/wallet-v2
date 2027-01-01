@@ -1,6 +1,7 @@
 package com.glory.wallet.auth;
 
 import com.glory.wallet.auth.dto.request.RegisterStartRequest;
+import com.glory.wallet.auth.service.impl.AuthServiceImpl;
 import com.glory.wallet.common.ApiException;
 import com.glory.wallet.integration.sms.SmsSender;
 import com.glory.wallet.otp.OtpService;
